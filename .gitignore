@@ -7,3 +7,4 @@ downloads/
 last_check.json
 parse_config.ini
 build_parse*.log
+build*.log
