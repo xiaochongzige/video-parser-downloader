@@ -881,10 +881,20 @@ class ParseApp:
         info = self.upd_info or {}
         if self.upd_downloading or not info.get("url"):
             return
+        # 冻结版直接下到程序目录的 {name}.new.exe：同盘才能原子改名，换装才稳
+        frozen = getattr(sys, "frozen", False)
+        if frozen:
+            dst = UP.staged_path(Path(sys.executable))
+            if dst.is_file() and (not info.get("size")
+                                  or dst.stat().st_size == info["size"]):
+                self._pout(f"  发现已下载好的安装包，直接进入安装：{dst.name}", "dim")
+                self.msg_q.put(("upd_ready", (info, dst, dst.stat().st_size)))
+                return
+        else:
+            dst = Path(tempfile.gettempdir()) / f"vpdl_{info['version']}_{info['asset_name']}"
         self.upd_downloading = True
         self.upd_cancel.clear()
         self.upd_btn.configure(text="下载中…", state="disabled")
-        dst = Path(tempfile.gettempdir()) / f"vpdl_{info['version']}_{info['asset_name']}"
         self.pbar["value"] = 0
         self.pct_lbl.configure(text="0%")
         self._pout(f"  ↓ 下载安装包 → {dst}", "hd")
@@ -1058,16 +1068,24 @@ class ParseApp:
                 self._pout("    源码运行模式不替换文件；打包成 exe 后这里会自动重启升级", "dim")
                 self._upd_reset_btn()
                 return
-            try:
-                log = UP.apply_update(dst, Path(sys.executable), restart=True)
-            except Exception as e:
-                self._pout(f"  ✖ 启动替换进程失败：{e}", "err")
+            if not messagebox.askyesno(
+                    "更新已就绪",
+                    f"v{info['version']} 已下载并通过校验。\n\n"
+                    f"现在替换当前程序并重启？\n"
+                    f"（替换在进程内完成，覆盖前不再需要下载）"):
+                self._pout("  已暂存，随时可再点按钮继续安装", "dim")
+                self._upd_reset_btn(f"安装 v{info['version']}")
+                return
+            ok, msg = UP.swap_in(Path(sys.executable), relaunch=True)
+            if not ok:
+                self._pout(f"  ✖ 替换失败：{msg}", "err")
+                self._pout("    可手动把 .new.exe 改名覆盖，或到 Release 页重新下载", "dim")
                 self._upd_reset_btn()
                 return
-            self._pout(f"    替换日志：{log}", "dim")
-            self._pout("    程序即将退出，约 2 秒后自动以新版本重新启动…", "hd")
-            self.upd_btn.configure(text="重启中…", state="disabled")
-            self.root.after(800, self._quit_for_update)
+            self._pout(f"  ✔ {msg}", "ok")
+            self._pout("    新版本已启动，本窗口即将关闭…", "hd")
+            self.upd_btn.configure(text="已更新", state="disabled")
+            self.root.after(600, lambda: os._exit(0))
         elif kind == "upd_dl_fail":
             self.upd_downloading = False
             self.pbar["value"] = 0
@@ -1186,16 +1204,19 @@ def cli_update(argv: list) -> int:
     try:
         UP.download(info["url"], dst)
         UP.verify(dst, info.get("size", 0), info.get("digest", ""))
-    except UP.UpdateError as e:
-        _safe_print(f"下载或校验失败：{e}")
+        UP.stage(dst, Path(sys.executable))      # 搬到程序目录 .new.exe 并体检
+    except (UP.UpdateError, OSError) as e:
+        _safe_print(f"下载或暂存失败：{e}")
         return 1
-    log = UP.apply_update(dst, Path(sys.executable), restart=restart)
-    _safe_print(f"已提交换任务（restart={restart}）：{log}")
-    return 0
+    ok, msg = UP.swap_in(Path(sys.executable), relaunch=restart)
+    _safe_print(("已替换：" if ok else "替换失败：") + msg)
+    return 0 if ok else 1
 
 
 def main():
     args = sys.argv[1:]
+    if getattr(sys, "frozen", False):
+        UP.cleanup_old()          # 清掉上次更新留下的 .old.exe
     if args and args[0] in ("--cli", "-c", "--parse", "-p"):
         sys.exit(cli(args))
     if args and args[0] in ("--check-update", "--self-update"):

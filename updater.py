@@ -14,16 +14,14 @@
 
 from __future__ import annotations
 
-import base64
 import hashlib
 import html as _html
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
-import tempfile
-import time
 import urllib.error
 import urllib.request
 from pathlib import Path
@@ -316,54 +314,82 @@ def verify(path: Path, expect_size: int = 0, digest: str = "") -> None:
 
 
 # ---------------- 替换运行中的 exe ----------------
-def _ps_replace_script(pid: int, new_exe: Path, target: Path, restart: bool) -> str:
-    """生成等待退出 → 覆盖 → 重启的 PowerShell 脚本（路径已转义）。"""
-    def q(p: Path) -> str:
-        return "'" + str(p).replace("'", "''") + "'"
-
-    restart_line = f"Start-Process -FilePath {q(target)}" if restart else ""
-    return (
-        f"$pid2={pid};"
-        f"for($i=0;$i -lt 120;$i++){{"
-        f"  if(-not (Get-Process -Id $pid2 -ErrorAction SilentlyContinue)){{break}};"
-        f"  Start-Sleep -Milliseconds 300}};"
-        f"for($i=0;$i -lt 30;$i++){{"
-        f"  try{{ Move-Item -LiteralPath {q(new_exe)} -Destination {q(target)} -Force "
-        f"-ErrorAction Stop; break }}"
-        f"  catch{{ Start-Sleep -Milliseconds 500 }} }};"
-        f"if(Test-Path -LiteralPath {q(new_exe)}){{ "
-        f"  Add-Content -LiteralPath '{_log_path()}' -Value 'REPLACE_FAILED' -Encoding UTF8 }}"
-        f"else{{ Add-Content -LiteralPath '{_log_path()}' -Value 'REPLACE_OK' -Encoding UTF8 }};"
-        f"{restart_line}"
-    )
+# 关键事实（本机实测）：Windows 允许对**正在运行的 exe** 改名，
+# 也允许在原路径上放新文件，只是不能直接覆盖运行中的那个文件。
+# 所以用「自己改名 → 新文件顶替原名」两步，全程在本进程内完成，
+# 不依赖任何要活过父进程的外部脚本（那条路在部分宿主/沙箱里会被连坐杀掉）。
+def staged_path(target: Path) -> Path:
+    target = Path(target)
+    return target.with_name(f"{target.stem}.new{target.suffix}")
 
 
-def _log_path() -> Path:
-    return Path(tempfile.gettempdir()) / "视频解析下载器_update.log"
+def old_path(target: Path) -> Path:
+    target = Path(target)
+    return target.with_name(f"{target.stem}.old{target.suffix}")
 
 
-def apply_update(new_exe: Path, target: Path = None, restart: bool = True,
-                 pid: int = None) -> Path:
-    """脱离当前进程执行替换；返回临时脚本路径（仅用于日志/调试）。"""
+def stage(new_file: Path, target: Path = None) -> Path:
+    """把下载好的新 exe 挪到程序目录，命名 {name}.new.exe，供 swap_in 使用。"""
     target = Path(target or sys.executable)
-    pid = pid or os.getpid()
-    script = _ps_replace_script(pid, Path(new_exe), target, restart)
-    b64 = base64.b64encode(script.encode("utf-16le")).decode("ascii")
-    log = _log_path()
+    dst = staged_path(target)
+    if dst.exists():
+        dst.unlink()
+    shutil.move(str(new_file), str(dst))
+    verify(dst)                     # 落地后再体检一次，避免搬一半
+    return dst
+
+
+def cleanup_old(target: Path = None) -> None:
+    """删掉上次更新留下的 {name}.old.exe（那时它已被新进程替换，不再被占用）。"""
+    p = old_path(Path(target or sys.executable))
     try:
-        log.unlink()
+        if p.is_file():
+            p.unlink()
     except OSError:
         pass
 
-    flags = 0
-    if os.name == "nt":
-        # DETACHED_PROCESS | CREATE_NO_WINDOW：不弹黑框，父进程退出后继续跑
-        flags = 0x00000008 | 0x08000000
-    ps = ["powershell", "-NoProfile", "-NonInteractive", "-WindowStyle", "Hidden",
-          "-EncodedCommand", b64]
-    subprocess.Popen(ps, creationflags=flags, close_fds=True,
-                     stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    return log
+
+def swap_in(target: Path = None, relaunch: bool = True) -> tuple[bool, str]:
+    """把 .new.exe 换成正式 exe，并可拉起新进程。返回 (成功, 说明)。"""
+    target = Path(target or sys.executable)
+    if not getattr(sys, "frozen", False) and target == Path(sys.executable):
+        return False, "源码运行模式不支持自替换"
+    st = staged_path(target)
+    if not st.is_file():
+        return False, "没有待安装的更新包"
+    try:
+        verify(st)
+    except UpdateError as e:
+        return False, str(e)
+
+    old = old_path(target)
+    try:
+        if old.exists():
+            old.unlink()
+    except OSError:
+        pass
+
+    try:
+        os.replace(target, old)          # 自己改名：运行中的 exe 允许
+    except OSError as e:
+        return False, f"无法重命名当前程序（目录可能无写权限）：{e}"
+    try:
+        os.replace(st, target)           # 新文件顶到原名
+    except OSError as e:
+        try:
+            os.replace(old, target)      # 失败回滚，保证还能用
+        except OSError:
+            pass
+        return False, f"写入新版本失败：{e}"
+
+    if relaunch:
+        try:
+            flags = 0x00000008 if os.name == "nt" else 0
+            subprocess.Popen([str(target)], creationflags=flags,
+                             cwd=str(target.parent), close_fds=True)
+        except Exception:
+            pass                          # 拉不起来也不影响：文件已换好，下次手动打开即是新版
+    return True, f"已更新到 {target}"
 
 
 def check(repo: str = "", token: str = "") -> dict:
