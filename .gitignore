@@ -1,0 +1,9 @@
+__pycache__/
+*.pyc
+build/
+dist/
+*.part
+downloads/
+last_check.json
+parse_config.ini
+build_parse*.log

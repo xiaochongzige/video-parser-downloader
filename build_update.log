@@ -1,0 +1,74 @@
+1022 INFO: PyInstaller: 6.22.3, contrib hooks: 2026.10
+1022 INFO: Python: 3.13.12
+1043 INFO: Platform: Windows-10-10.0.19045-SP0
+1043 INFO: Python environment: C:\Users\Administrator\.workbuddy\binaries\python\versions\3.13.12
+1044 INFO: wrote C:\Users\Administrator\WorkBuddy\2026-11-23-03-35-36\parse_tool\build\视频解析下载器.spec
+1048 INFO: Removing temporary files and cleaning cache in C:\Users\Administrator\AppData\Local\pyinstaller
+1050 INFO: Module search paths (PYTHONPATH):
+['C:\\Users\\Administrator\\WorkBuddy\\2026-11-23-03-35-36\\parse_tool',
+ 'C:\\Users\\Administrator\\WorkBuddy\\2026-11-23-03-35-36\\parse_tool',
+ 'D:\\Users\\Administrator\\AppData\\Local\\Programs\\WorkBuddy\\resources\\app.asar.unpacked\\cli\\vendor\\shim',
+ 'C:\\Users\\Administrator\\.workbuddy\\binaries\\python\\versions\\3.13.12\\python313.zip',
+ 'C:\\Users\\Administrator\\.workbuddy\\binaries\\python\\versions\\3.13.12\\DLLs',
+ 'C:\\Users\\Administrator\\.workbuddy\\binaries\\python\\versions\\3.13.12\\Lib',
+ 'C:\\Users\\Administrator\\.workbuddy\\binaries\\python\\versions\\3.13.12',
+ 'C:\\Users\\Administrator\\.workbuddy\\binaries\\python\\versions\\3.13.12\\Lib\\site-packages',
+ 'C:\\Users\\Administrator\\WorkBuddy\\2026-11-23-03-35-36\\parse_tool']
+2370 INFO: checking Analysis
+2370 INFO: Building Analysis because Analysis-00.toc is non existent
+2370 INFO: Looking for Python shared library...
+2370 INFO: Using Python shared library: C:\Users\Administrator\.workbuddy\binaries\python\versions\3.13.12\python313.dll
+2370 INFO: Running Analysis Analysis-00.toc
+2370 INFO: Target bytecode optimization level: 0
+2370 INFO: Initializing module dependency graph...
+2371 INFO: Initializing module graph hook caches...
+2391 INFO: Analyzing modules for base_library.zip ...
+3136 INFO: Processing standard module hook 'hook-heapq.py' from 'C:\\Users\\Administrator\\.workbuddy\\binaries\\python\\versions\\3.13.12\\Lib\\site-packages\\PyInstaller\\hooks'
+3168 INFO: Processing standard module hook 'hook-encodings.py' from 'C:\\Users\\Administrator\\.workbuddy\\binaries\\python\\versions\\3.13.12\\Lib\\site-packages\\PyInstaller\\hooks'
+3773 INFO: Processing standard module hook 'hook-math.py' from 'C:\\Users\\Administrator\\.workbuddy\\binaries\\python\\versions\\3.13.12\\Lib\\site-packages\\PyInstaller\\hooks'
+4874 INFO: Processing standard module hook 'hook-pickle.py' from 'C:\\Users\\Administrator\\.workbuddy\\binaries\\python\\versions\\3.13.12\\Lib\\site-packages\\PyInstaller\\hooks'
+5890 INFO: Caching module dependency graph...
+5914 INFO: Analyzing C:\Users\Administrator\WorkBuddy\2026-11-23-03-35-36\parse_tool\parse_app.py
+5995 INFO: Processing pre-find-module-path hook 'hook-tkinter.py' from 'C:\\Users\\Administrator\\.workbuddy\\binaries\\python\\versions\\3.13.12\\Lib\\site-packages\\PyInstaller\\hooks\\pre_find_module_path'
+6023 INFO: TclTkInfo: initializing cached Tcl/Tk info...
+6363 INFO: Processing standard module hook 'hook-_tkinter.py' from 'C:\\Users\\Administrator\\.workbuddy\\binaries\\python\\versions\\3.13.12\\Lib\\site-packages\\PyInstaller\\hooks'
+6806 INFO: Processing standard module hook 'hook-Crypto.py' from 'C:\\Users\\Administrator\\.workbuddy\\binaries\\python\\versions\\3.13.12\\Lib\\site-packages\\_pyinstaller_hooks_contrib\\stdhooks'
+7418 INFO: Processing standard module hook 'hook-sysconfig.py' from 'C:\\Users\\Administrator\\.workbuddy\\binaries\\python\\versions\\3.13.12\\Lib\\site-packages\\PyInstaller\\hooks'
+7426 INFO: Processing standard module hook 'hook-_ctypes.py' from 'C:\\Users\\Administrator\\.workbuddy\\binaries\\python\\versions\\3.13.12\\Lib\\site-packages\\PyInstaller\\hooks'
+7499 INFO: Processing standard module hook 'hook-platform.py' from 'C:\\Users\\Administrator\\.workbuddy\\binaries\\python\\versions\\3.13.12\\Lib\\site-packages\\PyInstaller\\hooks'
+7862 INFO: Processing module hooks (post-graph stage)...
+7864 INFO: Processing standard module hook 'hook-_tkinter.py' from 'C:\\Users\\Administrator\\.workbuddy\\binaries\\python\\versions\\3.13.12\\Lib\\site-packages\\PyInstaller\\hooks'
+7871 INFO: Performing binary vs. data reclassification (964 entries)
+8025 INFO: Looking for ctypes DLLs
+8035 INFO: Analyzing run-time hooks ...
+8036 INFO: Including run-time hook 'pyi_rth_inspect.py' from 'C:\\Users\\Administrator\\.workbuddy\\binaries\\python\\versions\\3.13.12\\Lib\\site-packages\\PyInstaller\\hooks\\rthooks'
+8039 INFO: Including run-time hook 'pyi_rth__tkinter.py' from 'C:\\Users\\Administrator\\.workbuddy\\binaries\\python\\versions\\3.13.12\\Lib\\site-packages\\PyInstaller\\hooks\\rthooks'
+8055 INFO: Creating base_library.zip...
+8069 INFO: Looking for dynamic libraries
+8479 INFO: Extra DLL search directories (AddDllDirectory): []
+8479 INFO: Extra DLL search directories (PATH): []
+9197 INFO: Warnings written to C:\Users\Administrator\WorkBuddy\2026-11-23-03-35-36\parse_tool\build\视频解析下载器\warn-视频解析下载器.txt
+9209 INFO: Graph cross-reference written to C:\Users\Administrator\WorkBuddy\2026-11-23-03-35-36\parse_tool\build\视频解析下载器\xref-视频解析下载器.html
+9241 INFO: checking PYZ
+9241 INFO: Building PYZ because PYZ-00.toc is non existent
+9241 INFO: Building PYZ (ZlibArchive) C:\Users\Administrator\WorkBuddy\2026-11-23-03-35-36\parse_tool\build\视频解析下载器\PYZ-00.pyz
+9412 INFO: Building PYZ (ZlibArchive) C:\Users\Administrator\WorkBuddy\2026-11-23-03-35-36\parse_tool\build\视频解析下载器\PYZ-00.pyz completed successfully.
+9431 INFO: checking PKG
+9431 INFO: Building PKG because PKG-00.toc is non existent
+9431 INFO: Building PKG (CArchive) 视频解析下载器.pkg
+12367 INFO: Building PKG (CArchive) 视频解析下载器.pkg completed successfully.
+12379 INFO: Bootloader C:\Users\Administrator\.workbuddy\binaries\python\versions\3.13.12\Lib\site-packages\PyInstaller\bootloader\Windows-64bit-intel\runw.exe
+12379 INFO: checking EXE
+12379 INFO: Building EXE because EXE-00.toc is non existent
+12379 INFO: Building EXE from EXE-00.toc
+12380 INFO: Copying bootloader EXE to C:\Users\Administrator\WorkBuddy\2026-11-23-03-35-36\parse_tool\dist\视频解析下载器.exe
+12387 INFO: Copying icon to EXE
+12393 INFO: Copying version information to EXE
+12561 INFO: Copying 0 resources to EXE
+12561 INFO: Embedding manifest in EXE
+12733 INFO: Appending PKG archive to EXE
+12742 INFO: Fixing EXE headers
+12802 INFO: Building EXE from EXE-00.toc completed successfully.
+12815 INFO: Build complete! The results are available in: C:\Users\Administrator\WorkBuddy\2026-11-23-03-35-36\parse_tool\dist
+BUILD_VERSION 1.0.0 (C:\Users\Administrator\WorkBuddy\2026-11-23-03-35-36\parse_tool\build\version_info.txt)
+BUILD_OK C:\Users\Administrator\WorkBuddy\2026-11-23-03-35-36\parse_tool\dist\视频解析下载器.exe 13.0 MB v1.0.0

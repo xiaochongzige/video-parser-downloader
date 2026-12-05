@@ -1,0 +1,56 @@
+name: build-release
+
+# 打 tag（v1.0.1 这种）就自动打包 + 发 Release。
+# 本地也可以手动：python publish_release.py --version 1.0.1
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "版本号（如 1.0.1，会打 v1.0.1 的 tag）"
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: 安装依赖
+        run: python -m pip install --upgrade pip pyinstaller "pycryptodome>=3.20"
+
+      - name: 打包 exe
+        shell: pwsh
+        run: |
+          $ver = "${{ github.event.inputs.version }}"
+          if (-not $ver) { $ver = "${{ github.ref_name }}".TrimStart("v") }
+          Write-Host "building $ver"
+          python build_parse.py --version $ver
+
+      - name: 校验产物
+        shell: pwsh
+        run: |
+          $f = "dist/视频解析下载器.exe"
+          if (-not (Test-Path $f)) { throw "没有产出 exe" }
+          $len = (Get-Item $f).Length
+          Write-Host "size=$len"
+          if ($len -lt 5MB) { throw "exe 体积异常，可能缺依赖" }
+          Get-FileHash $f -Algorithm SHA256 | Format-List
+
+      - name: 发布 Release
+        uses: softprops/action-gh-release@v2
+        with:
+          name: ${{ github.ref_name }}
+          tag_name: ${{ github.ref_name }}
+          files: dist/视频解析下载器.exe
+          generate_release_notes: true
+          fail_on_unmatched_files: true

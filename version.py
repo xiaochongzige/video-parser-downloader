@@ -1,0 +1,13 @@
+"""版本与仓库信息 —— 单点真源。
+
+改版本只改这里；build_parse.py 会读 APP_VERSION 写进 exe 的版本资源，
+updater.py 用它跟 GitHub Release 的 tag 比对。
+"""
+
+APP_VERSION = "1.0.0"
+
+# 检查更新时默认查的仓库（owner/repo）。可在 parse_config.ini 的 [update] repo 覆盖。
+DEFAULT_REPO = "xiaochongzige/video-parser-downloader"
+
+# 发布到 Release 的资产名；updater 优先挑名字里带这个关键字的 exe
+ASSET_KEYWORD = "视频解析下载器"
