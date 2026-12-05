@@ -13,3 +13,7 @@ _gh_*.log
 _gh_*.txt
 _deploy*.py
 _deploy.log
+_push*.log
+_updtest/
+*.old.exe
+*.new.exe

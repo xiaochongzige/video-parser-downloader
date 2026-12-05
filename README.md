@@ -2,9 +2,40 @@
 
 单文件 Windows 工具，从抖音 / 快手 / B站 / 小红书分享链接里取出**无水印原片**并下载，附带平台原封面。
 
+**下载最新版**：<https://github.com/xiaochongzige/video-parser-downloader/releases/latest>
+（资产名固定为 `video-parser-downloader.exe`，下下来可以随便改名，不影响更新）
+
 - 界面：Tkinter 深色单页，无控制台窗口
-- 产物：`dist/视频解析下载器.exe`（单文件，约 13 MB，不需要装 Python）
+- 产物：`dist/视频解析下载器.exe`（单文件，约 14 MB，不需要装 Python）
 - 自带 **检查更新**：从本仓库的 Release 拉新版本，校验后自动替换自身并重启
+
+## 自动更新怎么工作
+
+1. **查**：读 `https://api.github.com/repos/xiaochongzige/video-parser-downloader/releases/latest`；
+   匿名 API 被限流（60 次/小时/IP）时自动退到抓 `releases/latest` 页面 + `expanded_assets` 片段，两条通道任一成功即可。
+2. **比**：把 tag 解析成数字元组比较（`1.10.0 > 1.9.9`），与本 exe 的 `APP_VERSION` 对比。
+3. **装**：流式下载到临时目录 → 校验 `sha256:` digest（没有则校验体积 + `MZ` 头 + 体积下限）→
+   把新包挪成 `视频解析下载器.new.exe`。
+4. **换**：Windows 允许对**运行中的 exe** 改名，于是自身改名 `.old.exe`、新包 `os.replace` 顶到原名，
+   失败自动回滚；`.old.exe` 在下次启动时清掉。全程在本进程内完成，不依赖要活过父进程的外部脚本。
+5. **重启**：GUI 里换装后自动以新版拉起；`--self-update --no-restart` 则只换不启。
+
+## 发新版（三种方式，任选）
+
+```bat
+:: ① 改 version.py 的 APP_VERSION 后 push —— Actions 自动打包发 Release（同版本不重复发）
+git commit -am "feat: xxx" && git push
+
+:: ② 打 tag
+git tag v1.0.2 && git push origin v1.0.2
+
+:: ③ 本地一键（打包 + 建 Release + 传附件，需要 GH_TOKEN）
+set GH_TOKEN=ghp_xxx
+python publish_release.py --version 1.0.2 --create-repo
+```
+
+CI 在 `windows-latest` 上跑 `build_parse.py`，产物只上传 ASCII 资产名——
+中文文件名会被 GitHub 改写成 `default.exe`，所以不要改回去。
 
 ## 功能
 
