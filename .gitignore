@@ -8,3 +8,8 @@ last_check.json
 parse_config.ini
 build_parse*.log
 build*.log
+_gh_*.py
+_gh_*.log
+_gh_*.txt
+_deploy*.py
+_deploy.log

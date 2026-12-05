@@ -1042,6 +1042,11 @@ class ParseApp:
             self.upd_busy = False
             self._upd_reset_btn()
             msg = str(payload.get("msg"))
+            if payload.get("silent"):
+                # 启动静默检查失败不打扰用户：一行灰字，手点时才弹错误框
+                self._pout(f"  更新检查未完成：{msg}", "dim")
+                return
+            self._pout("─" * 64, "dim")
             self._pout("  ✖ 检查更新失败", "err")
             self._pout(f"    {msg}", "err")
             self._pout("    可在 parse_config.ini 的 [update] repo 换成自己的仓库；"

@@ -34,10 +34,14 @@ UPLOADS = "https://uploads.github.com"
 EXE_NAME = "视频解析下载器.exe"
 
 
+_TOKEN = ""
+
+
 def token() -> str:
-    t = os.environ.get("GH_TOKEN") or os.environ.get("GITHUB_TOKEN") or ""
+    """优先级：--token 参数 > GH_TOKEN > GITHUB_TOKEN。"""
+    t = _TOKEN or os.environ.get("GH_TOKEN") or os.environ.get("GITHUB_TOKEN") or ""
     if not t.strip():
-        raise SystemExit("缺少 GH_TOKEN：set GH_TOKEN=ghp_xxx 后再跑")
+        raise SystemExit("缺少 GH_TOKEN：set GH_TOKEN=ghp_xxx 后再跑，或加 --token")
     return t.strip()
 
 
@@ -63,6 +67,29 @@ def api_json(method: str, path: str, payload: dict | None = None) -> tuple[int, 
         return code, json.loads(body.decode("utf-8") or "{}")
     except json.JSONDecodeError:
         return code, {"raw": body.decode("utf-8", "replace")[:300]}
+
+
+def ensure_repo_if_allowed(repo: str, force: bool = False) -> dict:
+    """仓库不存在时按需创建（需要 token 有 Administration 或 repo 权限）。"""
+    code, data = api_json("GET", f"/repos/{repo}")
+    if code == 200:
+        print(f"[0/4] 仓库 {data['full_name']} 可用（{data.get('visibility', 'public')}）")
+        return data
+    if code != 404 or not force:
+        raise SystemExit(f"仓库不可访问：{code} {data}")
+    name = repo.split("/", 1)[1]
+    code, data = api_json("POST", "/user/repos", {
+        "name": name,
+        "description": "视频解析下载器 · 短视频无水印解析 + 分块断点下载（Windows 单文件 exe，内置自动更新）",
+        "private": False,
+        "has_issues": True,
+        "has_wiki": False,
+        "auto_init": False,
+    })
+    if code not in (200, 201):
+        raise SystemExit(f"创建仓库失败：{code} {data}")
+    print(f"[0/4] 已创建仓库 {data['full_name']}")
+    return data
 
 
 def build(ver: str) -> Path:
@@ -118,13 +145,18 @@ def upload(repo: str, release: dict, exe: Path) -> None:
 
 
 def main() -> int:
+    global _TOKEN
     ap = argparse.ArgumentParser()
     ap.add_argument("--version", required=True, help="不带 v，如 1.0.1")
     ap.add_argument("--repo", default=V.DEFAULT_REPO, help="owner/repo")
+    ap.add_argument("--token", default="", help="直接给 PAT（不给就读 GH_TOKEN 环境变量）")
+    ap.add_argument("--create-repo", action="store_true",
+                    help="仓库不存在时自动创建公开仓库")
     ap.add_argument("--notes", default="", help="发布说明文件路径（md）")
     ap.add_argument("--no-build", action="store_true", help="复用 dist 里的 exe")
     ap.add_argument("--push", action="store_true", help="顺便 git tag + push")
     a = ap.parse_args()
+    _TOKEN = a.token.strip()
 
     ver = a.version.strip().lstrip("vV")
     tag = f"v{ver}"
@@ -132,12 +164,14 @@ def main() -> int:
     if a.notes:
         notes = Path(a.notes).read_text(encoding="utf-8")
     else:
-        notes = f"视频解析下载器 {tag}\n\n- 打包产物：{EXE_NAME}\n- 自动更新：程序内「检查更新」会拉本 Release"
+        notes = (
+            f"## 视频解析下载器 {tag}\n\n"
+            "- 下载：`视频解析下载器.exe`（单文件，免安装）\n"
+            "- 程序内「检查更新」会读取本 Release，有新版本时一键下载并自动替换重启\n"
+            "- 支持 Windows 10/11 x64，首次运行在 exe 旁生成 `parse_config.ini` 与 `downloads\\`\n"
+        )
 
-    code, me = api_json("GET", f"/repos/{a.repo}")
-    if code != 200:
-        raise SystemExit(f"仓库不可访问：{code} {me}")
-    print(f"[0/4] 仓库 {me['full_name']} 可用")
+    ensure_repo_if_allowed(a.repo, force=a.create_repo)
 
     exe = HERE / "dist" / EXE_NAME
     if a.no_build and not exe.is_file():
@@ -151,7 +185,11 @@ def main() -> int:
 
     print(f"[3/4] 创建 Release {tag} …")
     rel = ensure_release(a.repo, tag, notes)
+    # 中文主资产 + ASCII 兜底副本（个别下载客户端对非 ASCII 资产名不友好）
+    ascii_exe = exe.with_name("video-parser-downloader.exe")
+    ascii_exe.write_bytes(exe.read_bytes())
     upload(a.repo, rel, exe)
+    upload(a.repo, rel, ascii_exe)
 
     print(f"\n完成：https://github.com/{a.repo}/releases/tag/{tag}")
     print(f"客户端检查更新即可看到 v{ver}")

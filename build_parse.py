@@ -23,6 +23,14 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import version as V                                     # noqa: E402
 
+# GitHub Actions 的 Windows runner 默认 stdout 是 cp1252，打印含中文的路径会抛
+# UnicodeEncodeError（构建其实已成功，死在最后一行 print）。这里强制 UTF-8。
+for _s in (sys.stdout, sys.stderr):
+    try:
+        _s.reconfigure(encoding="utf-8", errors="replace")
+    except Exception:
+        pass
+
 NAME = "视频解析下载器"
 
 
