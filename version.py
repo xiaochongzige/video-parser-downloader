@@ -4,7 +4,7 @@
 updater.py 用它跟 GitHub Release 的 tag 比对。
 """
 
-APP_VERSION = "1.0.2"
+APP_VERSION = "2.0.2"
 
 # 检查更新时默认查的仓库（owner/repo）。可在 parse_config.ini 的 [update] repo 覆盖。
 DEFAULT_REPO = "xiaochongzige/video-parser-downloader"
