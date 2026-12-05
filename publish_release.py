@@ -185,10 +185,9 @@ def main() -> int:
 
     print(f"[3/4] 创建 Release {tag} …")
     rel = ensure_release(a.repo, tag, notes)
-    # 中文主资产 + ASCII 兜底副本（个别下载客户端对非 ASCII 资产名不友好）
+    # 只传 ASCII 资产名：GitHub 会把中文名改写成 default.exe，客户端挑资产会变乱
     ascii_exe = exe.with_name("video-parser-downloader.exe")
     ascii_exe.write_bytes(exe.read_bytes())
-    upload(a.repo, rel, exe)
     upload(a.repo, rel, ascii_exe)
 
     print(f"\n完成：https://github.com/{a.repo}/releases/tag/{tag}")

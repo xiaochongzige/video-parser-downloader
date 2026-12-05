@@ -87,8 +87,7 @@ jobs:
         with:
           tag_name: v${{ steps.ver.outputs.version }}
           name: v${{ steps.ver.outputs.version }}
-          files: |
-            dist/视频解析下载器.exe
-            dist/video-parser-downloader.exe
+          # 只上传 ASCII 名：中文资产名会被 GitHub 改写成 default.exe
+          files: dist/video-parser-downloader.exe
           generate_release_notes: true
           fail_on_unmatched_files: true
